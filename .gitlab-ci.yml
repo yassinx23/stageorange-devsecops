@@ -1,0 +1,14 @@
+stages:
+  - test
+
+test_runner:
+  stage: test
+  tags:
+    - docker
+  image: alpine:latest
+  script:
+    - echo "================================="
+    - echo "CI/CD fonctionne correctement"
+    - echo "Job execute sur VM2"
+    - echo "Execution dans un conteneur Docker"
+    - echo "================================="

@@ -1,12 +1,14 @@
 stages:
-  - test
+  - build
 
-test_runner:
-  stage: test
+build_backend:
+  stage: build
   tags:
     - docker
-  image: alpine:latest
+  image: maven:3.9-eclipse-temurin-21
   script:
-    - echo "CI/CD fonctionne correctement"
-    - echo "Job execute sur VM2"
-    - echo "Execution dans un conteneur Docker"
+    - mvn clean package -DskipTests
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 hour

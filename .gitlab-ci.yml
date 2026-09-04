@@ -1,5 +1,6 @@
 stages:
   - build
+  - docker
 
 build_backend:
   stage: build
@@ -12,3 +13,10 @@ build_backend:
     paths:
       - target/*.jar
     expire_in: 1 hour
+
+docker_build:
+  stage: docker
+  tags:
+    - docker
+  script:
+    - docker build -t orange-service-portal:latest .

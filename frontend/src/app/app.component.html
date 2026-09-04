@@ -1,0 +1,456 @@
+<!-- ═══════════════════════════════════════════════════════════
+     HEADER / NAV
+═══════════════════════════════════════════════════════════ -->
+<header class="site-header" role="banner">
+  <a class="brand" href="#" aria-label="Orange Tunisia Service Portal">
+    <span class="brand-logo" aria-hidden="true">
+      <span class="brand-o">O</span>
+    </span>
+    <span class="brand-text">
+      <span class="brand-name">Orange Tunisia</span>
+      <span class="brand-sub">Service Portal</span>
+    </span>
+  </a>
+
+  <nav class="main-nav" aria-label="Primary navigation">
+    <button class="nav-link" (click)="scrollTo('home')">Home</button>
+    <button class="nav-link" (click)="scrollTo('services')">Services</button>
+    <button class="nav-link" (click)="scrollTo('offers')">Offers</button>
+    <button class="nav-link" (click)="scrollTo('request')">Request</button>
+    <button class="nav-link" (click)="scrollTo('about')">About</button>
+  </nav>
+
+  <div class="header-right">
+    <!-- API health indicator -->
+    <span
+      class="health-badge"
+      [class.is-up]="healthState() === 'loaded'"
+      [class.is-down]="healthState() === 'error'"
+      [attr.aria-label]="'API status: ' + (health()?.status ?? 'checking')"
+      role="status"
+    >
+      <span class="health-dot" aria-hidden="true"></span>
+      <span class="health-label">
+        API
+        @if (healthState() === 'loaded') { {{ health()?.status }} }
+        @else if (healthState() === 'loading') { checking… }
+        @else { offline }
+      </span>
+    </span>
+
+    <!-- Mobile menu toggle -->
+    <button
+      class="menu-toggle"
+      (click)="toggleMobileMenu()"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      aria-label="Toggle navigation"
+    >
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<!-- Mobile Nav Drawer -->
+@if (mobileMenuOpen()) {
+  <div class="mobile-nav" role="dialog" aria-label="Mobile navigation">
+    <button class="nav-link" (click)="scrollTo('home')">Home</button>
+    <button class="nav-link" (click)="scrollTo('services')">Services</button>
+    <button class="nav-link" (click)="scrollTo('offers')">Offers</button>
+    <button class="nav-link" (click)="scrollTo('request')">Request</button>
+    <button class="nav-link" (click)="scrollTo('about')">About</button>
+  </div>
+}
+
+<main>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       HERO
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="home" class="hero-section" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <span class="eyebrow">DevSecOps demo portal</span>
+      <h1 id="hero-title">
+        <span class="hero-title-main">Orange</span>
+        <span class="hero-title-accent">Tunisia</span>
+      </h1>
+      <p class="hero-tagline">Simple. Fast. Connected.</p>
+      <p class="hero-description">
+        A full-stack service portal connecting an Angular frontend to a
+        Spring Boot REST API — built to demonstrate a real DevSecOps pipeline
+        with GitLab CI, SonarQube and Trivy.
+      </p>
+      <div class="hero-actions">
+        <button class="btn-primary" (click)="scrollTo('services')">
+          Explore Services
+        </button>
+        <button class="btn-outline" (click)="scrollTo('request')">
+          Submit Request
+        </button>
+      </div>
+    </div>
+
+    <div class="hero-stats" aria-label="Portal statistics">
+      <div class="stat-card">
+        <span class="stat-value">{{ servicesState() === 'loaded' ? services().length : '…' }}</span>
+        <span class="stat-label">Services</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ offersState() === 'loaded' ? offers().length : '…' }}</span>
+        <span class="stat-label">Offers</span>
+      </div>
+      <div class="stat-card stat-card-accent">
+        <span class="stat-value">{{ servicesState() === 'loaded' ? availableServices() : '…' }}</span>
+        <span class="stat-label">Available</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SERVICES
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="services" class="content-section" aria-labelledby="services-title">
+    <div class="section-header">
+      <span class="section-kicker">Services</span>
+      <h2 id="services-title">Connected services from the API</h2>
+      <p>
+        Data is fetched live from <code>GET /api/services</code> on your
+        Spring Boot backend running on port&nbsp;8081.
+      </p>
+    </div>
+
+    @if (servicesState() === 'loading') {
+      <div class="state-box state-loading" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        Loading services…
+      </div>
+    } @else if (servicesState() === 'error') {
+      <div class="state-box state-error" role="alert">
+        <span class="state-icon" aria-hidden="true">⚠️</span>
+        Unable to load services. Make sure Spring Boot is running on port 8081.
+        <button class="retry-btn" (click)="loadServices()">Retry</button>
+      </div>
+    } @else if (services().length === 0) {
+      <div class="state-box" role="status">No services available.</div>
+    } @else {
+      <div class="card-grid" role="list">
+        @for (service of services(); track service.id) {
+          <article class="service-card" role="listitem">
+            <div class="card-icon" aria-hidden="true">{{ getServiceIcon(service.name) }}</div>
+            <div class="card-body">
+              <h3>{{ service.name }}</h3>
+              <p>{{ service.description }}</p>
+              <div class="card-footer">
+                <span class="status-badge" [class.badge-available]="service.status === 'Available'">
+                  {{ service.status }}
+                </span>
+                <button
+                  class="detail-btn"
+                  (click)="openServiceDetail(service.id)"
+                  [attr.aria-label]="'View details for ' + service.name"
+                >
+                  View details →
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       OFFERS
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="offers" class="content-section section-muted" aria-labelledby="offers-title">
+    <div class="section-header">
+      <span class="section-kicker">Offers</span>
+      <h2 id="offers-title">Fictional offers for demonstration</h2>
+      <p>
+        These offers are entirely fictitious. Data comes from
+        <code>GET /api/offers</code>. They do <strong>not</strong>
+        represent real Orange Tunisia commercial packages.
+      </p>
+    </div>
+
+    @if (offersState() === 'loading') {
+      <div class="state-box state-loading" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        Loading offers…
+      </div>
+    } @else if (offersState() === 'error') {
+      <div class="state-box state-error" role="alert">
+        <span class="state-icon" aria-hidden="true">⚠️</span>
+        Unable to load offers. Make sure Spring Boot is running on port 8081.
+        <button class="retry-btn" (click)="loadOffers()">Retry</button>
+      </div>
+    } @else if (offers().length === 0) {
+      <div class="state-box" role="status">No offers available.</div>
+    } @else {
+      <div class="offer-grid" role="list">
+        @for (offer of offers(); track offer.name) {
+          <article class="offer-card" role="listitem">
+            <div class="offer-tag">Demo offer</div>
+            <h3>{{ offer.name }}</h3>
+            <p>{{ offer.description }}</p>
+            <span class="status-badge" [class.badge-active]="offer.status === 'Active'">
+              {{ offer.status }}
+            </span>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SERVICE REQUEST FORM
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="request" class="content-section" aria-labelledby="request-title">
+    <div class="section-header">
+      <span class="section-kicker">Service Request</span>
+      <h2 id="request-title">Submit a service request</h2>
+      <p>
+        This form posts to <code>POST /api/requests</code>. All fields are
+        validated both client-side (Angular) and server-side (Spring Boot Bean Validation).
+      </p>
+    </div>
+
+    <div class="form-container">
+
+      @if (formState() === 'success') {
+        <!-- Success state -->
+        <div class="form-result form-success" role="status" aria-live="polite">
+          <div class="result-icon" aria-hidden="true">✅</div>
+          <h3>Request submitted!</h3>
+          @if (formResult()) {
+            <p>
+              Your request <strong>#{{ formResult()!.id }}</strong> for
+              <strong>{{ formResult()!.serviceName }}</strong> has been created
+              with status <span class="status-badge badge-active">{{ formResult()!.status }}</span>.
+            </p>
+          }
+          <button class="btn-primary" (click)="resetForm()">Submit another</button>
+        </div>
+
+      } @else if (formState() === 'error') {
+        <!-- Error state -->
+        <div class="form-result form-error" role="alert">
+          <div class="result-icon" aria-hidden="true">❌</div>
+          <h3>Submission failed</h3>
+          <p>An error occurred while submitting your request. Please try again.</p>
+          <button class="btn-primary" (click)="resetForm()">Try again</button>
+        </div>
+
+      } @else {
+        <!-- Form -->
+        <form
+          [formGroup]="requestForm"
+          (ngSubmit)="submitRequest()"
+          novalidate
+          aria-label="Service request form"
+        >
+          <div class="form-row">
+            <!-- Customer Name -->
+            <div class="form-group" [class.has-error]="isFieldInvalid('customerName')">
+              <label for="customerName">Full name <span class="req" aria-hidden="true">*</span></label>
+              <input
+                id="customerName"
+                type="text"
+                formControlName="customerName"
+                placeholder="e.g. Ahmed Ben Salem"
+                autocomplete="name"
+                [attr.aria-invalid]="isFieldInvalid('customerName')"
+                [attr.aria-describedby]="isFieldInvalid('customerName') ? 'customerName-error' : null"
+              />
+              @if (isFieldInvalid('customerName')) {
+                <span id="customerName-error" class="field-error" role="alert">
+                  {{ getFieldError('customerName') }}
+                </span>
+              }
+            </div>
+
+            <!-- Contact Email -->
+            <div class="form-group" [class.has-error]="isFieldInvalid('contactEmail')">
+              <label for="contactEmail">Email address <span class="req" aria-hidden="true">*</span></label>
+              <input
+                id="contactEmail"
+                type="email"
+                formControlName="contactEmail"
+                placeholder="e.g. ahmed@example.com"
+                autocomplete="email"
+                [attr.aria-invalid]="isFieldInvalid('contactEmail')"
+                [attr.aria-describedby]="isFieldInvalid('contactEmail') ? 'contactEmail-error' : null"
+              />
+              @if (isFieldInvalid('contactEmail')) {
+                <span id="contactEmail-error" class="field-error" role="alert">
+                  {{ getFieldError('contactEmail') }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <!-- Service Name -->
+          <div class="form-group" [class.has-error]="isFieldInvalid('serviceName')">
+            <label for="serviceName">Service <span class="req" aria-hidden="true">*</span></label>
+            <select
+              id="serviceName"
+              formControlName="serviceName"
+              [attr.aria-invalid]="isFieldInvalid('serviceName')"
+              [attr.aria-describedby]="isFieldInvalid('serviceName') ? 'serviceName-error' : null"
+            >
+              <option value="" disabled selected>Select a service…</option>
+              @if (servicesState() === 'loaded') {
+                @for (svc of services(); track svc.id) {
+                  <option [value]="svc.name">{{ svc.name }}</option>
+                }
+              } @else {
+                <option value="Mobile">Mobile</option>
+                <option value="Internet">Internet</option>
+                <option value="4G/5G">4G/5G</option>
+              }
+            </select>
+            @if (isFieldInvalid('serviceName')) {
+              <span id="serviceName-error" class="field-error" role="alert">
+                {{ getFieldError('serviceName') }}
+              </span>
+            }
+          </div>
+
+          <!-- Description -->
+          <div class="form-group" [class.has-error]="isFieldInvalid('description')">
+            <label for="description">
+              Description <span class="req" aria-hidden="true">*</span>
+              <span class="field-hint">
+                {{ requestForm.get('description')?.value?.length ?? 0 }}/250
+              </span>
+            </label>
+            <textarea
+              id="description"
+              formControlName="description"
+              placeholder="Describe your request…"
+              rows="4"
+              maxlength="250"
+              [attr.aria-invalid]="isFieldInvalid('description')"
+              [attr.aria-describedby]="isFieldInvalid('description') ? 'description-error' : null"
+            ></textarea>
+            @if (isFieldInvalid('description')) {
+              <span id="description-error" class="field-error" role="alert">
+                {{ getFieldError('description') }}
+              </span>
+            }
+          </div>
+
+          <div class="form-actions">
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="formState() === 'submitting'"
+              [attr.aria-busy]="formState() === 'submitting'"
+            >
+              @if (formState() === 'submitting') {
+                <span class="spinner spinner-sm" aria-hidden="true"></span>
+                Submitting…
+              } @else {
+                Submit Request
+              }
+            </button>
+            <button type="button" class="btn-ghost" (click)="requestForm.reset()">
+              Clear form
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       ABOUT
+  ═══════════════════════════════════════════════════════════ -->
+  <section id="about" class="about-section section-muted" aria-labelledby="about-title">
+    <div class="about-content">
+      <span class="section-kicker">About</span>
+      <h2 id="about-title">Built for a DevSecOps demonstration</h2>
+      <p>
+        Orange Tunisia Service Portal is a minimal full-stack application
+        demonstrating a complete DevSecOps pipeline using GitLab CE,
+        GitLab Runner, Docker, SonarQube and Trivy.
+      </p>
+      <p>
+        The Angular frontend communicates with a Spring Boot 3 REST API
+        and displays fictional data in a professional interface inspired
+        by Orange Tunisie's brand identity.
+      </p>
+    </div>
+
+    <div class="tech-stack" aria-label="Technology stack">
+      <div class="tech-pill">Angular 20</div>
+      <div class="tech-pill">Spring Boot 3</div>
+      <div class="tech-pill">Java 17</div>
+      <div class="tech-pill">GitLab CE</div>
+      <div class="tech-pill">Docker</div>
+      <div class="tech-pill">SonarQube</div>
+      <div class="tech-pill">Trivy</div>
+      <div class="tech-pill">JaCoCo</div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════════════════ -->
+<footer class="site-footer" role="contentinfo">
+  <div class="footer-brand">
+    <span class="footer-o" aria-hidden="true">O</span>
+    <span>Orange Tunisia Service Portal</span>
+  </div>
+  <span class="footer-sub">DevSecOps Demo Application — Stage Orange Tunisie</span>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SERVICE DETAIL MODAL
+═══════════════════════════════════════════════════════════ -->
+@if (selectedServiceState() !== null) {
+  <div
+    class="modal-backdrop"
+    (click)="closeServiceDetail()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="selectedService() ? 'Service detail: ' + selectedService()!.name : 'Loading service detail'"
+  >
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <button class="modal-close" (click)="closeServiceDetail()" aria-label="Close">✕</button>
+
+      @if (selectedServiceState() === 'loading') {
+        <div class="modal-loading" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          Loading service details…
+        </div>
+      } @else if (selectedServiceState() === 'error') {
+        <div class="modal-error" role="alert">
+          <p>Unable to load service details. The service may not exist.</p>
+          <button class="btn-primary" (click)="closeServiceDetail()">Close</button>
+        </div>
+      } @else if (selectedService()) {
+        <div class="modal-icon" aria-hidden="true">{{ getServiceIcon(selectedService()!.name) }}</div>
+        <h2 class="modal-title">{{ selectedService()!.name }}</h2>
+        <p class="modal-description">{{ selectedService()!.description }}</p>
+        <div class="modal-meta">
+          <span class="modal-meta-label">Status</span>
+          <span class="status-badge" [class.badge-available]="selectedService()!.status === 'Available'">
+            {{ selectedService()!.status }}
+          </span>
+        </div>
+        <div class="modal-meta">
+          <span class="modal-meta-label">Service ID</span>
+          <span class="modal-meta-value">#{{ selectedService()!.id }}</span>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-primary" (click)="scrollTo('request'); closeServiceDetail()">
+            Request this service
+          </button>
+          <button class="btn-ghost" (click)="closeServiceDetail()">Close</button>
+        </div>
+      }
+    </div>
+  </div>
+}

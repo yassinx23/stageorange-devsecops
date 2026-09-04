@@ -1,0 +1,16 @@
+target/
+*.log
+frontend/node_modules/
+frontend/dist/
+.npm-cache/
+
+.idea/
+.vscode/
+*.iml
+
+.classpath
+.project
+.settings/
+
+bin/
+out/

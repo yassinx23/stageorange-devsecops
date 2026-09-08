@@ -28,6 +28,7 @@ docker_build:
   image: docker:cli
   script:
     - docker version
+    - docker info
     - docker build -t $CI_REGISTRY_IMAGE:latest .
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker push $CI_REGISTRY_IMAGE:latest

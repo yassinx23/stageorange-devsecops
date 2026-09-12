@@ -1,6 +1,7 @@
 stages:
   - build
   - docker
+  - deploy
 
 # =========================
 # BACKEND - MAVEN
@@ -58,3 +59,19 @@ docker_build_frontend:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker build --progress=plain --provenance=false -t $CI_REGISTRY_IMAGE:frontend ./frontend
     - docker push $CI_REGISTRY_IMAGE:frontend
+
+
+# =========================
+# DEPLOY - PRODUCTION VM3
+# =========================
+deploy_production:
+  stage: deploy
+  tags:
+    - docker
+  image: alpine:latest
+
+  before_script:
+    - apk add --no-cache openssh-client
+
+  script:
+    - ssh production@192.168.142.130 "cd ~/stageorange && docker compose pull && docker compose up -d"

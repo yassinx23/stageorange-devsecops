@@ -62,4 +62,4 @@ deploy_production:
     - ssh-keyscan -H 192.168.142.130 >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
   script:
-    - ssh -i ~/.ssh/id_ed25519 production@192.168.142.130 "hostname && docker ps"
+    - ssh -i ~/.ssh/id_ed25519 production@192.168.142.130 "cd ~/stageorange && docker compose pull && docker compose up -d && docker compose ps"

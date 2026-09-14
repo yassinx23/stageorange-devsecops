@@ -11,20 +11,16 @@ build_backend:
   tags:
     - docker
   image: maven:3.9-eclipse-temurin-21
-
   cache:
     key: maven
     paths:
       - .m2/repository/
-
   script:
     - mvn clean package -DskipTests
-
   artifacts:
     paths:
       - target/*.jar
     expire_in: 1 hour
-
 
 # =========================
 # BACKEND - DOCKER
@@ -34,14 +30,12 @@ docker_build_backend:
   tags:
     - docker
   image: docker:cli
-
   script:
     - docker version
     - docker info | grep -A 5 "Insecure Registries"
     - docker build --provenance=false -t $CI_REGISTRY_IMAGE:latest .
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker push $CI_REGISTRY_IMAGE:latest
-
 
 # =========================
 # FRONTEND - DOCKER
@@ -51,7 +45,6 @@ docker_build_frontend:
   tags:
     - docker
   image: docker:cli
-
   script:
     - docker version
     - echo "CI_REGISTRY=$CI_REGISTRY"
@@ -59,7 +52,6 @@ docker_build_frontend:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker build --progress=plain --provenance=false -t $CI_REGISTRY_IMAGE:frontend ./frontend
     - docker push $CI_REGISTRY_IMAGE:frontend
-
 
 # =========================
 # DEPLOY - PRODUCTION VM3
@@ -69,26 +61,18 @@ deploy_production:
   tags:
     - docker
   image: alpine:latest
-
   before_script:
     - apk add --no-cache openssh-client
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-
-    # Reconstruction de la clé privée depuis la variable GitLab
     - echo "$SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
-
-    # Vérification que la clé est lisible
     - echo "=== VERIFICATION CLE ==="
     - ssh-keygen -y -f ~/.ssh/id_ed25519 > /tmp/public_key.pub
     - echo "Cle privee lisible par SSH : OK"
     - ssh-keygen -lf /tmp/public_key.pub
     - echo "========================"
-
-    # Ajout de VM3 aux hôtes connus
     - ssh-keyscan -H 192.168.142.130 >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
-
   script:
     - ssh -i ~/.ssh/id_ed25519 production@192.168.142.130 "hostname && docker ps"

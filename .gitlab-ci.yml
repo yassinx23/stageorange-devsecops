@@ -1,29 +1,64 @@
 stages:
   - build
+  - sonar
   - docker
   - deploy
 
+# =========================
+# 1. BUILD BACKEND
+# =========================
 build_backend:
   stage: build
   tags:
     - docker
   image: maven:3.9-eclipse-temurin-21
+
   cache:
     key: maven
     paths:
       - .m2/repository/
+
   script:
     - mvn clean package -DskipTests
+
   artifacts:
     paths:
       - target/*.jar
     expire_in: 1 hour
 
+
+# =========================
+# 2. SONARQUBE
+# =========================
+sonarqube:
+  stage: sonar
+  tags:
+    - docker
+  image: maven:3.9-eclipse-temurin-21
+
+  variables:
+    SONAR_HOST_URL: "http://192.168.142.128:9000"
+    GIT_DEPTH: "0"
+
+  cache:
+    key: sonar-cache
+    paths:
+      - .sonar/cache
+      - .m2/repository/
+
+  script:
+    - mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.token="$SONAR_TOKEN"
+
+
+# =========================
+# 3. DOCKER BACKEND
+# =========================
 docker_build_backend:
   stage: docker
   tags:
     - docker
   image: docker:cli
+
   script:
     - docker version
     - docker info | grep -A 5 "Insecure Registries"
@@ -31,11 +66,16 @@ docker_build_backend:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker push $CI_REGISTRY_IMAGE:latest
 
+
+# =========================
+# 4. DOCKER FRONTEND
+# =========================
 docker_build_frontend:
   stage: docker
   tags:
     - docker
   image: docker:cli
+
   script:
     - docker version
     - echo "CI_REGISTRY=$CI_REGISTRY"
@@ -44,6 +84,10 @@ docker_build_frontend:
     - docker build --progress=plain --provenance=false -t $CI_REGISTRY_IMAGE:frontend ./frontend
     - docker push $CI_REGISTRY_IMAGE:frontend
 
+
+# =========================
+# 5. DEPLOY PRODUCTION
+# =========================
 deploy_production:
   stage: deploy
   tags:

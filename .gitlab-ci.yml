@@ -47,8 +47,7 @@ sonarqube:
       - .m2/repository/
 
   script:
-    - mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.token="$SONAR_TOKEN"
-
+    - mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=StageOrange -Dsonar.projectName=StageOrange -Dsonar.token="$SONAR_TOKEN"
 
 # =========================
 # 3. DOCKER BACKEND

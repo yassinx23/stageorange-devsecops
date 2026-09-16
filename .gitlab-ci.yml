@@ -61,9 +61,10 @@ docker_build_backend:
   image: docker:cli
 
   script:
-    - docker version
-    - docker info | grep -A 5 "Insecure Registries"
-    - docker build --provenance=false -t $CI_REGISTRY_IMAGE:latest
+  - docker version
+  - docker info | grep -A 5 "Insecure Registries"
+  - docker build --provenance=false -t $CI_REGISTRY_IMAGE:latest .
+  - docker save $CI_REGISTRY_IMAGE:latest -o backend.tar
 
 
 # =========================

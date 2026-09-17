@@ -61,10 +61,15 @@ docker_build_backend:
   image: docker:cli
 
   script:
-  - docker version
-  - docker info | grep -A 5 "Insecure Registries"
-  - docker build --provenance=false -t $CI_REGISTRY_IMAGE:latest .
-  - docker save $CI_REGISTRY_IMAGE:latest -o backend.tar
+    - docker version
+    - docker info | grep -A 5 "Insecure Registries"
+    - docker build --provenance=false -t $CI_REGISTRY_IMAGE:latest .
+    - docker save $CI_REGISTRY_IMAGE:latest -o backend.tar
+
+  artifacts:
+    paths:
+      - backend.tar
+    expire_in: 1 hour
 
 
 # =========================
@@ -81,6 +86,12 @@ docker_build_frontend:
     - echo "CI_REGISTRY=$CI_REGISTRY"
     - echo "CI_REGISTRY_IMAGE=$CI_REGISTRY_IMAGE"
     - docker build --progress=plain --provenance=false -t $CI_REGISTRY_IMAGE:frontend ./frontend
+    - docker save $CI_REGISTRY_IMAGE:frontend -o frontend.tar
+
+  artifacts:
+    paths:
+      - frontend.tar
+    expire_in: 1 hour
 
 
 # =========================
@@ -90,13 +101,20 @@ trivy_scan_backend:
   stage: security
   tags:
     - docker
-  image: aquasec/trivy:latest
+
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
 
   variables:
     TRIVY_NO_PROGRESS: "true"
 
+  needs:
+    - job: docker_build_backend
+      artifacts: true
+
   script:
-    - trivy image --severity HIGH,CRITICAL --exit-code 0 $CI_REGISTRY_IMAGE:latest
+    - trivy image --input backend.tar --severity HIGH,CRITICAL --exit-code 0
 
 
 # =========================
@@ -106,13 +124,20 @@ trivy_scan_frontend:
   stage: security
   tags:
     - docker
-  image: aquasec/trivy:latest
+
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
 
   variables:
     TRIVY_NO_PROGRESS: "true"
 
+  needs:
+    - job: docker_build_frontend
+      artifacts: true
+
   script:
-    - trivy image --severity HIGH,CRITICAL --exit-code 0 $CI_REGISTRY_IMAGE:frontend
+    - trivy image --input frontend.tar --severity HIGH,CRITICAL --exit-code 0
 
 
 # =========================
@@ -124,7 +149,17 @@ docker_push:
     - docker
   image: docker:cli
 
+  needs:
+    - job: docker_build_backend
+      artifacts: true
+    - job: docker_build_frontend
+      artifacts: true
+    - job: trivy_scan_backend
+    - job: trivy_scan_frontend
+
   script:
+    - docker load -i backend.tar
+    - docker load -i frontend.tar
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - docker push $CI_REGISTRY_IMAGE:latest
     - docker push $CI_REGISTRY_IMAGE:frontend

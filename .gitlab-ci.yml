@@ -98,7 +98,7 @@ trivy_scan_backend:
     TRIVY_NO_PROGRESS: "true"
 
   script:
-    - trivy image --timeout 30m --severity HIGH,CRITICAL --exit-code 0 $CI_REGISTRY_IMAGE:latest
+    - trivy image --scanners vuln --timeout 30m --severity HIGH,CRITICAL --exit-code 0 $CI_REGISTRY_IMAGE:latest
 
 
 # =========================
@@ -117,7 +117,7 @@ trivy_scan_frontend:
     TRIVY_NO_PROGRESS: "true"
 
   script:
-    - trivy image --timeout 30m --severity HIGH,CRITICAL --exit-code 0 $CI_REGISTRY_IMAGE:frontend
+    - trivy image --scanners vuln --timeout 30m --severity HIGH,CRITICAL --exit-code 0 $CI_REGISTRY_IMAGE:frontend
 
 
 # =========================

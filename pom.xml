@@ -19,6 +19,9 @@
 
     <properties>
         <java.version>17</java.version>
+        <sonar.projectKey>StageOrange</sonar.projectKey>
+        <sonar.projectName>StageOrange</sonar.projectName>
+        <sonar.qualitygate.wait>true</sonar.qualitygate.wait>
     </properties>
 
     <dependencies>

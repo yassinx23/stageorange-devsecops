@@ -1,0 +1,23 @@
+services:
+  backend:
+    image: 192.168.142.129:5050/education/stageorange:latest
+    container_name: stageorange-backend
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+    networks:
+      - default
+      - monitoring
+
+  frontend:
+    image: 192.168.142.129:5050/education/stageorange:frontend
+    container_name: stageorange-frontend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    networks:
+      - default
+
+networks:
+  monitoring:
+    external: true

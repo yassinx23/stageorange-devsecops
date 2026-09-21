@@ -58,13 +58,20 @@ docker_build_backend:
   stage: docker
   tags:
     - docker
+
   image: docker:cli
 
-  script:
-    - docker version
-    - docker info | grep -A 5 "Insecure Registries"
-    - docker build --provenance=false -t $CI_REGISTRY_IMAGE:latest .
+  services:
+    - name: docker:dind
+      alias: docker
 
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+
+  script:
+    - docker info
+    - docker build --provenance=false -t $CI_REGISTRY_IMAGE:latest .
 
 # =========================
 # 4. DOCKER BUILD FRONTEND
@@ -157,3 +164,31 @@ deploy_production:
 
   script:
     - ssh -i ~/.ssh/id_ed25519 production@192.168.142.130 "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY' && cd ~/stageorange && docker compose pull && docker compose up -d && docker compose ps"
+# =========================
+# 9. TEST ANSIBLE
+# =========================
+ansible_test:
+  stage: deploy
+  tags:
+    - docker
+  image: alpine:latest
+
+  before_script:
+    - apk add --no-cache ansible openssh-client
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H 192.168.142.130 >> ~/.ssh/known_hosts
+
+  script:
+    - |
+      cat > inventory.ini <<'EOF'
+      [production]
+      vm3 ansible_host=192.168.142.130 ansible_user=production
+
+      [all:vars]
+      ansible_python_interpreter=/usr/bin/python3
+      EOF
+
+    - ansible production -i inventory.ini -m ping

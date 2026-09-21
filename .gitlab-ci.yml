@@ -68,11 +68,23 @@ docker_build_backend:
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
+
+  before_script:
+    - echo "Attente du Docker daemon DinD..."
+    - |
+      for i in $(seq 1 30); do
+        if docker info >/dev/null 2>&1; then
+          echo "Docker DinD est prêt."
+          break
+        fi
+        echo "Docker n'est pas encore prêt... ($i/30)"
+        sleep 2
+      done
+    - docker info
 
   script:
-    - docker info
     - docker build --provenance=false -t $CI_REGISTRY_IMAGE:latest .
-
 # =========================
 # 4. DOCKER BUILD FRONTEND
 # =========================

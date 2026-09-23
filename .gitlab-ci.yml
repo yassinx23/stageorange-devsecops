@@ -156,6 +156,10 @@ trivy_scan_backend:
     TRIVY_NO_PROGRESS: "true"
 
   before_script:
+    # Installer Docker CLI dans le conteneur Trivy
+    - apk add --no-cache docker-cli
+
+    # Attendre que le Docker daemon DinD soit prêt
     - echo "Attente du Docker daemon DinD..."
     - |
       for i in $(seq 1 30); do
@@ -166,12 +170,13 @@ trivy_scan_backend:
         echo "Docker n'est pas encore prêt... ($i/30)"
         sleep 2
       done
+
     - docker info
 
-    - echo "Connexion au GitLab Container Registry..."
+    # Connexion au Registry
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
 
-    - echo "Téléchargement de l'image backend..."
+    # Récupération de l'image
     - docker pull "$CI_REGISTRY_IMAGE:latest"
 
   script:
@@ -203,6 +208,10 @@ trivy_scan_frontend:
     TRIVY_NO_PROGRESS: "true"
 
   before_script:
+    # Installer Docker CLI dans le conteneur Trivy
+    - apk add --no-cache docker-cli
+
+    # Attendre que le Docker daemon DinD soit prêt
     - echo "Attente du Docker daemon DinD..."
     - |
       for i in $(seq 1 30); do
@@ -213,12 +222,13 @@ trivy_scan_frontend:
         echo "Docker n'est pas encore prêt... ($i/30)"
         sleep 2
       done
+
     - docker info
 
-    - echo "Connexion au GitLab Container Registry..."
+    # Connexion au Registry
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
 
-    - echo "Téléchargement de l'image frontend..."
+    # Récupération de l'image
     - docker pull "$CI_REGISTRY_IMAGE:frontend"
 
   script:

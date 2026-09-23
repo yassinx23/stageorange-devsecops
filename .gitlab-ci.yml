@@ -246,17 +246,26 @@ deploy_ansible:
   image: alpine:latest
 
   before_script:
+    # Installation des outils nécessaires
     - apk add --no-cache ansible openssh-client
+
+    # Préparation SSH
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
+
+    # Récupération de la clé privée
     - echo "$SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
+
+    # Autoriser VM3 comme hôte SSH connu
     - ssh-keyscan -H 192.168.142.130 >> ~/.ssh/known_hosts
     - chmod 644 ~/.ssh/known_hosts
 
   script:
 
-    # Création de l'inventaire Ansible
+    # =========================
+    # INVENTAIRE ANSIBLE
+    # =========================
     - |
       cat > inventory.ini <<'EOF'
       [production]
@@ -266,7 +275,9 @@ deploy_ansible:
       ansible_python_interpreter=/usr/bin/python3
       EOF
 
-    # Création du playbook
+    # =========================
+    # PLAYBOOK DE DEPLOIEMENT
+    # =========================
     - |
       cat > deploy.yml <<'EOF'
       ---
@@ -278,16 +289,21 @@ deploy_ansible:
 
           - name: Connexion au GitLab Container Registry
             ansible.builtin.shell:
-              cmd: echo "{{ lookup('env', 'CI_REGISTRY_PASSWORD') }}" | docker login -u "{{ lookup('env', 'CI_REGISTRY_USER') }}" --password-stdin "{{ lookup('env', 'CI_REGISTRY') }}"
+              cmd: >
+                echo "{{ lookup('env', 'CI_REGISTRY_PASSWORD') }}"
+                | docker login
+                -u "{{ lookup('env', 'CI_REGISTRY_USER') }}"
+                --password-stdin
+                "{{ lookup('env', 'CI_REGISTRY') }}"
             no_log: true
 
           - name: Télécharger les nouvelles images
             ansible.builtin.command:
               cmd: docker compose -f /home/production/stageorange/docker-compose.yml pull
 
-          - name: Démarrer StageOrange
+          - name: Redémarrer StageOrange avec les nouvelles images
             ansible.builtin.command:
-              cmd: docker compose -f /home/production/stageorange/docker-compose.yml up -d
+              cmd: docker compose -f /home/production/stageorange/docker-compose.yml up -d --remove-orphans
 
           - name: Vérifier les conteneurs
             ansible.builtin.command:
@@ -301,5 +317,7 @@ deploy_ansible:
 
       EOF
 
-    # Exécution du playbook
+    # =========================
+    # EXECUTION ANSIBLE
+    # =========================
     - ansible-playbook -i inventory.ini deploy.yml

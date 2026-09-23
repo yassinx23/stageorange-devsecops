@@ -5,6 +5,7 @@ stages:
   - security
   - deploy
 
+
 # =========================
 # 1. BUILD BACKEND
 # =========================
@@ -166,32 +167,9 @@ trivy_scan_frontend:
 
 
 # =========================
-# 7. DEPLOY PRODUCTION
+# 7. DEPLOY PRODUCTION WITH ANSIBLE
 # =========================
-deploy_production:
-  stage: deploy
-  tags:
-    - docker
-
-  image: alpine:latest
-
-  before_script:
-    - apk add --no-cache openssh-client
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - echo "$SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ed25519
-    - chmod 600 ~/.ssh/id_ed25519
-    - ssh-keyscan -H 192.168.142.130 >> ~/.ssh/known_hosts
-    - chmod 644 ~/.ssh/known_hosts
-
-  script:
-    - ssh -i ~/.ssh/id_ed25519 production@192.168.142.130 "echo '$CI_REGISTRY_PASSWORD' | docker login -u '$CI_REGISTRY_USER' --password-stdin '$CI_REGISTRY' && cd ~/stageorange && docker compose pull && docker compose up -d && docker compose ps"
-
-
-# =========================
-# 8. TEST ANSIBLE
-# =========================
-ansible_test:
+deploy_ansible:
   stage: deploy
   tags:
     - docker
@@ -205,8 +183,11 @@ ansible_test:
     - echo "$SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
     - ssh-keyscan -H 192.168.142.130 >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
 
   script:
+
+    # Création de l'inventaire Ansible
     - |
       cat > inventory.ini <<'EOF'
       [production]
@@ -216,4 +197,40 @@ ansible_test:
       ansible_python_interpreter=/usr/bin/python3
       EOF
 
-    - ansible production -i inventory.ini -m ping
+    # Création du playbook
+    - |
+      cat > deploy.yml <<'EOF'
+      ---
+      - name: Déployer StageOrange sur VM3
+        hosts: production
+        become: true
+
+        tasks:
+
+          - name: Connexion au GitLab Container Registry
+            ansible.builtin.shell:
+              cmd: echo "{{ lookup('env', 'CI_REGISTRY_PASSWORD') }}" | docker login -u "{{ lookup('env', 'CI_REGISTRY_USER') }}" --password-stdin "{{ lookup('env', 'CI_REGISTRY') }}"
+            no_log: true
+
+          - name: Télécharger les nouvelles images
+            ansible.builtin.command:
+              cmd: docker compose -f /home/production/stageorange/docker-compose.yml pull
+
+          - name: Démarrer StageOrange
+            ansible.builtin.command:
+              cmd: docker compose -f /home/production/stageorange/docker-compose.yml up -d
+
+          - name: Vérifier les conteneurs
+            ansible.builtin.command:
+              cmd: docker compose -f /home/production/stageorange/docker-compose.yml ps
+            register: containers
+            changed_when: false
+
+          - name: Afficher le statut des conteneurs
+            ansible.builtin.debug:
+              var: containers.stdout
+
+      EOF
+
+    # Exécution du playbook
+    - ansible-playbook -i inventory.ini deploy.yml

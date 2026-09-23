@@ -143,8 +143,36 @@ trivy_scan_backend:
     name: aquasec/trivy:latest
     entrypoint: [""]
 
+  services:
+    - name: docker:dind
+      alias: docker
+      command:
+        - "--insecure-registry=192.168.142.129:5050"
+
   variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
     TRIVY_NO_PROGRESS: "true"
+
+  before_script:
+    - echo "Attente du Docker daemon DinD..."
+    - |
+      for i in $(seq 1 30); do
+        if docker info >/dev/null 2>&1; then
+          echo "Docker DinD est prêt."
+          break
+        fi
+        echo "Docker n'est pas encore prêt... ($i/30)"
+        sleep 2
+      done
+    - docker info
+
+    - echo "Connexion au GitLab Container Registry..."
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+
+    - echo "Téléchargement de l'image backend..."
+    - docker pull "$CI_REGISTRY_IMAGE:latest"
 
   script:
     - trivy image --scanners vuln --timeout 30m --severity HIGH,CRITICAL --exit-code 0 "$CI_REGISTRY_IMAGE:latest"
@@ -162,8 +190,36 @@ trivy_scan_frontend:
     name: aquasec/trivy:latest
     entrypoint: [""]
 
+  services:
+    - name: docker:dind
+      alias: docker
+      command:
+        - "--insecure-registry=192.168.142.129:5050"
+
   variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
     TRIVY_NO_PROGRESS: "true"
+
+  before_script:
+    - echo "Attente du Docker daemon DinD..."
+    - |
+      for i in $(seq 1 30); do
+        if docker info >/dev/null 2>&1; then
+          echo "Docker DinD est prêt."
+          break
+        fi
+        echo "Docker n'est pas encore prêt... ($i/30)"
+        sleep 2
+      done
+    - docker info
+
+    - echo "Connexion au GitLab Container Registry..."
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+
+    - echo "Téléchargement de l'image frontend..."
+    - docker pull "$CI_REGISTRY_IMAGE:frontend"
 
   script:
     - trivy image --scanners vuln --timeout 30m --severity HIGH,CRITICAL --exit-code 0 "$CI_REGISTRY_IMAGE:frontend"
